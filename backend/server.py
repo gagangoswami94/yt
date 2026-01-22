@@ -241,17 +241,8 @@ class AIService:
             "live_stream": "Flexible"
         }
         
-        # Simplified prompt for faster response
-        prompt = f"""Generate a YouTube video script as JSON.
-
-Topic: {project.topic}
-Title: {project.title}
-Format: {project.video_format.value} ({format_info.get(project.video_format.value, '')})
-Category: {project.content_category.value}
-Tone: {project.tone_style.value}
-Audience: {project.target_audience}
-
-JSON structure required:
+        # Build prompt without f-string for JSON template
+        json_template = '''
 {
   "hooks": ["3 attention-grabbing opening lines"],
   "script_components": [
@@ -267,6 +258,19 @@ JSON structure required:
   "hashtags": ["relevant", "hashtags"],
   "estimated_runtime": "2:30"
 }
+'''
+        
+        prompt = f"""Generate a YouTube video script as JSON.
+
+Topic: {project.topic}
+Title: {project.title}
+Format: {project.video_format.value} ({format_info.get(project.video_format.value, '')})
+Category: {project.content_category.value}
+Tone: {project.tone_style.value}
+Audience: {project.target_audience}
+
+JSON structure required:
+{json_template}
 
 Return ONLY valid JSON, no other text."""
 
