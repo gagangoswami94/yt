@@ -309,6 +309,8 @@ Return ONLY a JSON array: ["Hook 1", "Hook 2", ...]"""
         # Limit script text for faster processing
         limited_text = script_text[:1500] if len(script_text) > 1500 else script_text
         
+        json_example = '[{"line_number": 1, "text": "The line", "tone_instruction": "How to say it", "emotion_cue": "excited", "pacing": "fast", "emphasis_words": ["key"], "camera_direction": "Look at camera", "facial_expression": "Smile"}]'
+        
         prompt = f"""Analyze this script and provide delivery guidance.
 
 Script (partial):
@@ -317,9 +319,7 @@ Script (partial):
 Tone: {tone}
 
 Return JSON array with delivery guidance for key lines:
-[
-  {{"line_number": 1, "text": "The line", "tone_instruction": "How to say it", "emotion_cue": "excited", "pacing": "fast", "emphasis_words": ["key"], "camera_direction": "Look at camera", "facial_expression": "Smile"}}
-]
+{json_example}
 
 Return only JSON array."""
 
