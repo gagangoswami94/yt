@@ -302,45 +302,30 @@ Return ONLY a JSON array: ["Hook 1", "Hook 2", ...]"""
             raise HTTPException(status_code=500, detail=f"Hook generation failed: {str(e)}")
     
     async def generate_delivery_guidance(self, script_text: str, tone: str) -> List[Dict]:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        # Limit script text for faster processing
+        limited_text = script_text[:1500] if len(script_text) > 1500 else script_text
         
-        prompt = f"""Analyze this script and provide line-by-line delivery guidance:
+        prompt = f"""Analyze this script and provide delivery guidance.
 
-**Script:**
-{script_text}
+Script (partial):
+{limited_text}
 
-**Desired Tone:** {tone}
+Tone: {tone}
 
-For each line/sentence, provide a JSON array with:
-{{
-    "line_number": 1,
-    "text": "The actual line from script",
-    "tone_instruction": "How to say it (e.g., 'Say this energetically', 'Pause for effect here')",
-    "emotion_cue": "excited/serious/empathetic/humorous/surprised/curious",
-    "pacing": "fast/medium/slow",
-    "emphasis_words": ["words", "to", "stress"],
-    "camera_direction": "Look directly at camera/Gesture with hands/Lean in",
-    "facial_expression": "Smile/Serious face/Raised eyebrows/etc."
-}}
+Return JSON array with delivery guidance for key lines:
+[
+  {{"line_number": 1, "text": "The line", "tone_instruction": "How to say it", "emotion_cue": "excited", "pacing": "fast", "emphasis_words": ["key"], "camera_direction": "Look at camera", "facial_expression": "Smile"}}
+]
 
-Respond with a JSON array of these objects."""
+Return only JSON array."""
 
         try:
-            chat = LlmChat(
-                api_key=self.api_key,
-                session_id=f"delivery-{uuid.uuid4()}",
-                system_message="You are a presentation coach and delivery expert. Respond with valid JSON."
-            ).with_model("anthropic", "claude-sonnet-4-5-20250929")
-            
-            response = await chat.send_message(UserMessage(text=prompt))
-            
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0]
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0]
-            
-            return json.loads(json_str)
+            response = await self._call_llm(
+                prompt,
+                f"delivery-{uuid.uuid4()}",
+                "Provide delivery guidance as JSON array only."
+            )
+            return self._parse_json_response(response)
         except Exception as e:
             logger.error(f"Error generating delivery guidance: {e}")
             raise HTTPException(status_code=500, detail=f"Delivery guidance generation failed: {str(e)}")
