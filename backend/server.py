@@ -282,38 +282,21 @@ Return ONLY valid JSON, no other text."""
             raise HTTPException(status_code=500, detail=f"Script generation failed: {str(e)}")
     
     async def generate_hooks_only(self, topic: str, tone: str, category: str, count: int = 10) -> List[str]:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        
-        prompt = f"""Generate {count} attention-grabbing YouTube video hooks for the following:
-- Topic: {topic}
-- Tone: {tone}
-- Category: {category}
+        prompt = f"""Generate {min(count, 5)} YouTube video hooks for:
+Topic: {topic}
+Tone: {tone}
+Category: {category}
 
-These hooks should be the first 3-5 seconds of a video. Make them:
-1. Create curiosity or urgency
-2. Make a bold claim or ask a provocative question
-3. Promise value immediately
-4. Use pattern interrupts
-
-Respond with a JSON array of hooks:
-["Hook 1", "Hook 2", ...]"""
+These are the first 3-5 seconds of a video. Make them attention-grabbing.
+Return ONLY a JSON array: ["Hook 1", "Hook 2", ...]"""
 
         try:
-            chat = LlmChat(
-                api_key=self.api_key,
-                session_id=f"hooks-{uuid.uuid4()}",
-                system_message="You are a viral content expert. Respond with valid JSON arrays only."
-            ).with_model("anthropic", "claude-sonnet-4-5-20250929")
-            
-            response = await chat.send_message(UserMessage(text=prompt))
-            
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0]
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0]
-            
-            return json.loads(json_str)
+            response = await self._call_llm(
+                prompt,
+                f"hooks-{uuid.uuid4()}",
+                "Generate video hooks as JSON array only."
+            )
+            return self._parse_json_response(response)
         except Exception as e:
             logger.error(f"Error generating hooks: {e}")
             raise HTTPException(status_code=500, detail=f"Hook generation failed: {str(e)}")
