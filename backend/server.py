@@ -380,25 +380,22 @@ Return only valid JSON."""
             raise HTTPException(status_code=500, detail=f"Editing blueprint generation failed: {str(e)}")
     
     async def translate_text(self, text: str, target_language: str) -> str:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        # Limit text length for faster processing
+        limited_text = text[:2000] if len(text) > 2000 else text
         
-        prompt = f"""Translate the following text to {target_language}. 
-Maintain the natural flow and adapt cultural references appropriately.
-Do not translate literally - make it sound natural in the target language.
+        prompt = f"""Translate to {target_language}. Keep natural flow.
 
-Text to translate:
-{text}
+Text:
+{limited_text}
 
-Respond with ONLY the translated text, nothing else."""
+Return ONLY the translated text, nothing else."""
 
         try:
-            chat = LlmChat(
-                api_key=self.api_key,
-                session_id=f"translate-{uuid.uuid4()}",
-                system_message="You are a professional translator. Respond with only the translated text."
-            ).with_model("anthropic", "claude-sonnet-4-5-20250929")
-            
-            response = await chat.send_message(UserMessage(text=prompt))
+            response = await self._call_llm(
+                prompt,
+                f"translate-{uuid.uuid4()}",
+                "You are a translator. Return only the translated text."
+            )
             return response.strip()
         except Exception as e:
             logger.error(f"Error translating: {e}")
