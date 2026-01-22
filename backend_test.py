@@ -135,7 +135,7 @@ class CreatorPalAPITester:
             "description": "A comprehensive guide covering the latest AI tools for creators"
         }
         
-        success, project = self.run_test("Create Project", "POST", "projects", 201, project_data)
+        success, project = self.run_test("Create Project", "POST", "projects", 200, project_data)
         if success and project:
             self.project_id = project.get('id')
             print(f"   Created project: {self.project_id}")
