@@ -331,74 +331,50 @@ Return only JSON array."""
             raise HTTPException(status_code=500, detail=f"Delivery guidance generation failed: {str(e)}")
     
     async def generate_editing_blueprint(self, script: Script, style_preset: str) -> Dict[str, Any]:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        
         style_guides = {
-            "mr_beast": "Fast cuts every 2-3 seconds, constant text overlays, high-energy music, zoom effects on key words, sound effects for emphasis, dynamic b-roll",
-            "video_essay": "Longer shots 5-8 seconds, smooth transitions, contemplative music, artistic b-roll, minimal text overlays, color grading",
-            "tutorial": "Clear cuts at logical points, step numbers on screen, screen recordings, callout boxes for important info, moderate pacing",
-            "vlog": "Natural pacing, jump cuts only when needed, personal b-roll, subtle background music, authentic feel, minimal effects",
-            "documentary": "Cinematic shots, narrative pacing, interview cuts, archive footage suggestions, ambient sound design"
+            "mr_beast": "Fast cuts every 2-3 seconds, text overlays, high-energy",
+            "video_essay": "Longer shots, smooth transitions, contemplative",
+            "tutorial": "Clear cuts, step numbers, screen recordings",
+            "vlog": "Natural pacing, jump cuts, authentic feel",
+            "documentary": "Cinematic shots, narrative pacing"
         }
         
-        script_text = "\n".join([f"[{c.type}] {c.content}" for c in script.components])
+        # Get first few components for context
+        script_summary = "\n".join([f"[{c.type}] {c.content[:100]}..." for c in script.components[:4]])
         
-        prompt = f"""Create a comprehensive editing blueprint for this video script:
+        prompt = f"""Create editing blueprint for this video script.
 
-**Script:**
-{script_text}
+Script summary:
+{script_summary}
 
-**Style Preset:** {style_preset}
-**Style Guide:** {style_guides.get(style_preset, 'Standard editing')}
+Style: {style_preset} - {style_guides.get(style_preset, 'Standard')}
 
-Generate a detailed JSON response:
+Return JSON:
 {{
-    "visual_instructions": [
-        {{
-            "timestamp": "0:00-0:05",
-            "instruction_type": "cut/broll/text_overlay/zoom/transition",
-            "description": "What to do at this moment",
-            "asset_suggestion": "Suggested stock footage/graphic",
-            "duration": "2s"
-        }}
-    ],
-    "audio_instructions": [
-        {{
-            "timestamp": "0:00",
-            "instruction_type": "sfx/music/ducking/silence",
-            "description": "Audio instruction",
-            "asset_suggestion": "e.g., 'whoosh sound', 'upbeat electronic'",
-            "duration": "throughout"
-        }}
-    ],
-    "engagement_elements": [
-        {{
-            "timestamp": "0:30",
-            "instruction_type": "subscribe_animation/like_prompt/comment_cta",
-            "description": "Add subscribe button animation",
-            "duration": "2s"
-        }}
-    ],
-    "color_grading": "Overall color/mood recommendation",
-    "pacing_notes": "General pacing guidance"
-}}"""
+  "visual_instructions": [
+    {{"timestamp": "0:00-0:05", "instruction_type": "cut", "description": "Quick cut to hook", "asset_suggestion": "Close-up shot", "duration": "5s"}},
+    {{"timestamp": "0:05-0:15", "instruction_type": "text_overlay", "description": "Add title text", "duration": "10s"}}
+  ],
+  "audio_instructions": [
+    {{"timestamp": "0:00", "instruction_type": "music", "description": "Start upbeat background music", "asset_suggestion": "Electronic/pop", "duration": "throughout"}},
+    {{"timestamp": "0:05", "instruction_type": "sfx", "description": "Whoosh transition sound"}}
+  ],
+  "engagement_elements": [
+    {{"timestamp": "0:30", "instruction_type": "subscribe_animation", "description": "Show subscribe button", "duration": "2s"}}
+  ],
+  "color_grading": "Vibrant, high contrast",
+  "pacing_notes": "Fast-paced with cuts every 2-3 seconds"
+}}
+
+Return only valid JSON."""
 
         try:
-            chat = LlmChat(
-                api_key=self.api_key,
-                session_id=f"editing-{uuid.uuid4()}",
-                system_message="You are a professional video editor. Respond with valid JSON."
-            ).with_model("anthropic", "claude-sonnet-4-5-20250929")
-            
-            response = await chat.send_message(UserMessage(text=prompt))
-            
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0]
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0]
-            
-            return json.loads(json_str)
+            response = await self._call_llm(
+                prompt,
+                f"editing-{uuid.uuid4()}",
+                "Create video editing instructions as JSON only."
+            )
+            return self._parse_json_response(response)
         except Exception as e:
             logger.error(f"Error generating editing blueprint: {e}")
             raise HTTPException(status_code=500, detail=f"Editing blueprint generation failed: {str(e)}")
