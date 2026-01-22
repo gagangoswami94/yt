@@ -201,41 +201,55 @@ class Avatar(BaseModel):
 class AIService:
     def __init__(self):
         self.api_key = EMERGENT_LLM_KEY
+        self.max_retries = 2
     
-    async def generate_script(self, project: Project) -> Dict[str, Any]:
+    async def _call_llm(self, prompt: str, session_id: str, system_message: str) -> str:
+        """Helper method to call LLM with retry logic"""
         from emergentintegrations.llm.chat import LlmChat, UserMessage
         
+        for attempt in range(self.max_retries):
+            try:
+                chat = LlmChat(
+                    api_key=self.api_key,
+                    session_id=session_id,
+                    system_message=system_message
+                ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+                
+                response = await chat.send_message(UserMessage(text=prompt))
+                return response
+            except Exception as e:
+                logger.warning(f"LLM call attempt {attempt + 1} failed: {e}")
+                if attempt == self.max_retries - 1:
+                    raise
+                await asyncio.sleep(1)
+        return ""
+    
+    def _parse_json_response(self, response: str) -> Dict:
+        """Parse JSON from LLM response"""
+        json_str = response
+        if "```json" in response:
+            json_str = response.split("```json")[1].split("```")[0]
+        elif "```" in response:
+            json_str = response.split("```")[1].split("```")[0]
+        return json.loads(json_str.strip())
+    
+    async def generate_script(self, project: Project) -> Dict[str, Any]:
         format_info = {
-            "shorts": "15-60 seconds, fast-paced, hook-heavy",
-            "standard": "5-15 minutes, structured with clear segments",
-            "long_form": "15-60 minutes, comprehensive with multiple sections",
-            "live_stream": "Flexible length, conversational, interactive elements"
+            "shorts": "15-60 seconds",
+            "standard": "5-15 minutes",
+            "long_form": "15-60 minutes",
+            "live_stream": "Flexible"
         }
         
-        category_structure = {
-            "education": "Problem → Explanation → Examples → Summary",
-            "entertainment": "Hook → Story buildup → Climax → Payoff",
-            "review": "Introduction → Features → Pros/Cons → Verdict",
-            "tutorial": "Problem → Step-by-step → Tips → Recap",
-            "vlog": "Hook → Activity → Behind-scenes → Reflection",
-            "commentary": "Setup context → Analysis → Opinion → Discussion",
-            "product_demo": "Problem → Solution intro → Demonstration → Benefits → CTA",
-            "storytelling": "Hook → Setup → Rising action → Climax → Resolution",
-            "comedy": "Setup → Build tension → Punchline → Callback",
-            "motivation": "Problem/Challenge → Story → Lesson → Call to action"
-        }
-        
-        prompt = f"""You are an expert YouTube scriptwriter. Generate a complete video script for the following:
+        # Simplified prompt for faster response
+        prompt = f"""Generate a YouTube video script as JSON.
 
-**Project Details:**
-- Title: {project.title}
-- Topic: {project.topic}
-- Format: {project.video_format.value} ({format_info.get(project.video_format.value, '')})
-- Category: {project.content_category.value} (Structure: {category_structure.get(project.content_category.value, '')})
-- Tone: {project.tone_style.value}
-- Target Audience: {project.target_audience}
-- Language: {project.language}
-{f'- Additional Context: {project.description}' if project.description else ''}
+Topic: {project.topic}
+Title: {project.title}
+Format: {project.video_format.value} ({format_info.get(project.video_format.value, '')})
+Category: {project.content_category.value}
+Tone: {project.tone_style.value}
+Audience: {project.target_audience}
 
 **Generate a JSON response with the following structure:**
 {{
