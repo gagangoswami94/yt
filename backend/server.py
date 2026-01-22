@@ -251,49 +251,32 @@ Category: {project.content_category.value}
 Tone: {project.tone_style.value}
 Audience: {project.target_audience}
 
-**Generate a JSON response with the following structure:**
-{{
-    "hooks": ["5 different attention-grabbing opening lines (first 3-5 seconds)"],
-    "script_components": [
-        {{
-            "type": "hook",
-            "content": "The opening hook text",
-            "timestamp_start": "0:00",
-            "timestamp_end": "0:05",
-            "delivery_notes": "Say this energetically, lean into camera",
-            "emotion": "excited",
-            "pacing": "fast",
-            "emphasis_words": ["key", "words", "to", "stress"],
-            "camera_direction": "Close up, direct eye contact"
-        }},
-        // ... more components: introduction, segment_1, segment_2, etc., transition, cta, conclusion
-    ],
-    "thumbnail_ideas": ["3-5 eye-catching thumbnail text ideas"],
-    "video_title_suggestions": ["5 SEO-optimized title options"],
-    "video_description": "Complete YouTube description with timestamps",
-    "hashtags": ["relevant", "hashtags", "for", "discovery"],
-    "estimated_runtime": "X:XX - X:XX"
-}}
+JSON structure required:
+{
+  "hooks": ["3 attention-grabbing opening lines"],
+  "script_components": [
+    {"type": "hook", "content": "Opening hook text", "timestamp_start": "0:00", "timestamp_end": "0:05", "delivery_notes": "Say energetically", "emotion": "excited", "pacing": "fast"},
+    {"type": "introduction", "content": "Intro text", "timestamp_start": "0:05", "timestamp_end": "0:30"},
+    {"type": "segment_1", "content": "Main content", "timestamp_start": "0:30", "timestamp_end": "2:00"},
+    {"type": "cta", "content": "Call to action", "timestamp_start": "2:00", "timestamp_end": "2:15"},
+    {"type": "conclusion", "content": "Closing", "timestamp_start": "2:15", "timestamp_end": "2:30"}
+  ],
+  "thumbnail_ideas": ["2-3 thumbnail text ideas"],
+  "video_title_suggestions": ["3 SEO titles"],
+  "video_description": "Brief YouTube description",
+  "hashtags": ["relevant", "hashtags"],
+  "estimated_runtime": "2:30"
+}
 
-Make the script engaging, retention-focused, and tailored to the specified tone and audience. Include B-roll suggestions inline where appropriate."""
+Return ONLY valid JSON, no other text."""
 
         try:
-            chat = LlmChat(
-                api_key=self.api_key,
-                session_id=f"script-{project.id}",
-                system_message="You are an expert YouTube content creator and scriptwriter. Always respond with valid JSON."
-            ).with_model("anthropic", "claude-sonnet-4-5-20250929")
-            
-            response = await chat.send_message(UserMessage(text=prompt))
-            
-            # Parse JSON from response
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0]
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0]
-            
-            return json.loads(json_str)
+            response = await self._call_llm(
+                prompt,
+                f"script-{project.id}",
+                "You are a YouTube scriptwriter. Always respond with valid JSON only."
+            )
+            return self._parse_json_response(response)
         except Exception as e:
             logger.error(f"Error generating script: {e}")
             raise HTTPException(status_code=500, detail=f"Script generation failed: {str(e)}")
