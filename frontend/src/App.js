@@ -1,52 +1,56 @@
 import { useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+import { Toaster } from "@/components/ui/sonner";
+import Layout from "@/components/Layout";
+import Dashboard from "@/pages/Dashboard";
+import NewProject from "@/pages/NewProject";
+import ProjectView from "@/pages/ProjectView";
+import ScriptEditor from "@/pages/ScriptEditor";
+import EditingBlueprint from "@/pages/EditingBlueprint";
+import AvatarStudio from "@/pages/AvatarStudio";
+import { apiService } from "@/lib/api";
+import { useAppStore } from "@/lib/store";
 
 function App() {
+  const setTemplates = useAppStore((state) => state.setTemplates);
+  const setAvatars = useAppStore((state) => state.setAvatars);
+  const setVoices = useAppStore((state) => state.setVoices);
+
+  useEffect(() => {
+    // Load initial data
+    const loadInitialData = async () => {
+      try {
+        const [templatesRes, avatarsRes, voicesRes] = await Promise.all([
+          apiService.getTemplates(),
+          apiService.getAvatars(),
+          apiService.getVoices(),
+        ]);
+        setTemplates(templatesRes.data);
+        setAvatars(avatarsRes.data);
+        setVoices(voicesRes.data);
+      } catch (error) {
+        console.error("Error loading initial data:", error);
+      }
+    };
+    loadInitialData();
+  }, [setTemplates, setAvatars, setVoices]);
+
   return (
-    <div className="App">
+    <div className="App min-h-screen bg-background">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          <Route path="/" element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="new-project" element={<NewProject />} />
+            <Route path="project/:projectId" element={<ProjectView />} />
+            <Route path="project/:projectId/script" element={<ScriptEditor />} />
+            <Route path="project/:projectId/editing" element={<EditingBlueprint />} />
+            <Route path="project/:projectId/avatar" element={<AvatarStudio />} />
           </Route>
         </Routes>
       </BrowserRouter>
+      <Toaster position="bottom-right" theme="dark" richColors />
     </div>
   );
 }
