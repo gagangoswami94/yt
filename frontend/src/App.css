@@ -1,0 +1,121 @@
+/* App Container */
+.App {
+    min-height: 100vh;
+    background-color: hsl(var(--background));
+}
+
+/* Typography */
+.font-heading {
+    font-family: 'Outfit', sans-serif;
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+/* Card animations */
+.card-enter {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.card-enter-active {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 300ms, transform 300ms;
+}
+
+/* Sidebar transition */
+.sidebar-collapsed {
+    width: 64px;
+}
+
+.sidebar-expanded {
+    width: 280px;
+}
+
+/* Content area */
+.main-content {
+    transition: margin-left 300ms ease;
+}
+
+/* Timeline component */
+.timeline-marker {
+    width: 4px;
+    height: 24px;
+    background-color: hsl(var(--primary));
+    cursor: ew-resize;
+}
+
+/* Script component styling */
+.script-line:hover {
+    background-color: hsl(var(--muted) / 0.5);
+}
+
+.script-line.active {
+    border-left: 3px solid hsl(var(--primary));
+    background-color: hsl(var(--muted) / 0.3);
+}
+
+/* Editing blueprint instruction card */
+.instruction-card {
+    position: relative;
+}
+
+.instruction-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: hsl(var(--primary));
+}
+
+/* Avatar preview */
+.avatar-preview {
+    aspect-ratio: 9/16;
+    max-height: 400px;
+}
+
+/* Video player container */
+.video-container {
+    position: relative;
+    padding-top: 56.25%; /* 16:9 aspect ratio */
+}
+
+.video-container video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Loading pulse animation */
+@keyframes loading-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.loading-pulse {
+    animation: loading-pulse 1.5s ease-in-out infinite;
+}
+
+/* Selection highlight */
+::selection {
+    background-color: hsl(var(--primary) / 0.3);
+    color: inherit;
+}
+
+/* Focus visible */
+:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+}
+
+/* Smooth scroll */
+html {
+    scroll-behavior: smooth;
+}
